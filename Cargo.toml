@@ -1,0 +1,53 @@
+[package]
+name = "rudder"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+description = "A fast, lightweight native Kubernetes desktop GUI written in Rust. No Electron, no WebView."
+license = "MIT OR Apache-2.0"
+readme = "README.md"
+repository = "https://github.com/azorkai/rudder"
+homepage = "https://github.com/azorkai/rudder"
+keywords = ["kubernetes", "k8s", "gui", "egui", "desktop"]
+categories = ["gui", "development-tools"]
+
+[dependencies]
+eframe = { version = "0.38", default-features = false, features = ["accesskit", "default_fonts", "system_fonts", "glow", "wayland", "x11", "clipboard", "links"] }
+egui = "0.38"
+egui_extras = { version = "0.38", default-features = false }
+kube = { version = "5.2", default-features = false, features = ["client", "config", "runtime", "ws", "rustls-tls", "ring", "gzip"] }
+k8s-openapi = { version = "0.29", features = ["latest"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "io-util", "time", "sync"] }
+futures = "0.3"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde_norway = "0.9"
+similar = "3"
+vt100 = "0.18"
+base64 = "0.22"
+directories = "6"
+anyhow = "1"
+log = "0.4"
+env_logger = { version = "0.11", default-features = false, features = ["humantime"] }
+http = "1"
+http-body = "1"
+http-body-util = "0.1"
+bytes = "1"
+tower = { version = "0.5", features = ["util"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_System_Console", "Win32_System_ProcessStatus", "Win32_System_Threading"] }
+
+[dev-dependencies]
+egui_kittest = { version = "0.38", features = ["wgpu", "snapshot"] }
+egui_system_font_provider = "0.38"
+image = { version = "0.25", default-features = false, features = ["png"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+strip = true
+
+[profile.dev.package."*"]
+opt-level = 2
