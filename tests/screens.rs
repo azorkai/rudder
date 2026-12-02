@@ -256,7 +256,10 @@ fn light_theme_renders() {
     app(&mut h).set_view(View::Overview);
     settle(&mut h, "overview data", |a| {
         let nodes = builtin("nodes").unwrap();
+        let pods = builtin("pods").unwrap();
         a.table(&nodes).is_some_and(|t| t.loaded)
+            && a.table(&pods).is_some_and(|t| t.loaded)
+            && a.metrics.usable()
     });
     let img = save(&mut h, "overview-light.png");
     assert_has_content(&img);

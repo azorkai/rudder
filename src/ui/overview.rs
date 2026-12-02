@@ -131,13 +131,21 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                         for st in &stats {
                             card(ui, |ui| {
                                 ui.set_width(190.0);
-                                let mut v = RichText::new(&st.value).size(30.0).strong();
-                                if let Some(c) = st.color {
-                                    v = v.color(c);
-                                }
-                                ui.label(v);
-                                ui.label(RichText::new(st.label).strong());
-                                ui.label(RichText::new(&st.sub).small().color(pal.muted));
+                                ui.vertical(|ui| {
+                                    ui.spacing_mut().item_spacing.y = 2.0;
+                                    let mut v = RichText::new(&st.value).size(30.0).strong();
+                                    if let Some(c) = st.color {
+                                        v = v.color(c);
+                                    }
+                                    ui.label(v);
+                                    ui.label(RichText::new(st.label).strong());
+                                    ui.add(
+                                        egui::Label::new(
+                                            RichText::new(&st.sub).small().color(pal.muted),
+                                        )
+                                        .truncate(),
+                                    );
+                                });
                             });
                         }
                     });

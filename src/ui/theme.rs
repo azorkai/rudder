@@ -107,6 +107,25 @@ pub fn apply(ctx: &egui::Context, choice: ThemeChoice) {
         v.widgets.hovered.weak_bg_fill = pal.hover;
         v.widgets.active.weak_bg_fill = pal.hover;
         v.window_stroke.color = pal.line;
+        let radius = egui::CornerRadius::same(6);
+        v.widgets.noninteractive.corner_radius = radius;
+        v.widgets.inactive.corner_radius = radius;
+        v.widgets.hovered.corner_radius = radius;
+        v.widgets.active.corner_radius = radius;
+        v.widgets.open.corner_radius = radius;
+        v.window_corner_radius = egui::CornerRadius::same(10);
+        v.menu_corner_radius = egui::CornerRadius::same(8);
+        v.widgets.inactive.bg_stroke = egui::Stroke::new(1.0, pal.line);
+        v.widgets.hovered.weak_bg_fill = pal.hover;
+        v.widgets.hovered.bg_fill = pal.hover;
+        // Tables: hairline row separators, soft hover and a tinted selection.
+        v.table.striped = false;
+        v.table.row_stroke = egui::Stroke::new(1.0, pal.line.linear_multiply(0.6));
+        v.table.header_stroke = egui::Stroke::new(1.0, pal.line);
+        v.table.hovered_row_fill = Some(pal.hover.linear_multiply(0.7));
+        v.table.selected_row_fill =
+            Some(pal.accent.linear_multiply(if dark { 0.20 } else { 0.14 }));
+        v.table.cell_margin = egui::Margin::symmetric(7, 2);
         style
             .text_styles
             .insert(TextStyle::Body, FontId::new(13.5, FontFamily::Proportional));
@@ -126,7 +145,9 @@ pub fn apply(ctx: &egui::Context, choice: ThemeChoice) {
             TextStyle::Heading,
             FontId::new(18.0, FontFamily::Proportional),
         );
-        style.spacing.item_spacing = egui::vec2(8.0, 5.0);
-        style.spacing.button_padding = egui::vec2(8.0, 3.0);
+        style.spacing.item_spacing = egui::vec2(8.0, 6.0);
+        style.spacing.button_padding = egui::vec2(11.0, 4.0);
+        style.spacing.interact_size.y = 26.0;
+        style.spacing.combo_height = 360.0;
     });
 }

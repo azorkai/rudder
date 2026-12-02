@@ -2,6 +2,7 @@
 
 use egui::{Color32, RichText};
 
+use super::icons::{self, Icon};
 use super::theme::{Pal, p, tone_color};
 use crate::columns::Tone;
 
@@ -122,4 +123,62 @@ pub fn copy_button(ui: &mut egui::Ui, text: &str) {
     {
         ui.ctx().copy_text(text.to_string());
     }
+}
+
+/// A square, frameless icon button that gets a soft fill on hover.
+pub fn icon_button(ui: &mut egui::Ui, icon: Icon, tip: &str) -> egui::Response {
+    let pal = p(ui);
+    let (rect, resp) = ui.allocate_exact_size(egui::vec2(28.0, 28.0), egui::Sense::click());
+    if resp.hovered() || resp.has_focus() {
+        ui.painter().rect_filled(rect, 6.0, pal.hover);
+    }
+    let color = if resp.hovered() { pal.text } else { pal.muted };
+    icons::paint(ui.painter(), rect.center(), 15.0, icon, color);
+    resp.on_hover_text(tip)
+}
+
+/// Width of a status badge whose text is `text_w` wide.
+pub fn badge_width(text_w: f32) -> f32 {
+    text_w + 6.0 + 6.0 + 20.0
+}
+
+/// A rounded status pill with a leading dot, e.g. `* Running`.
+pub fn status_badge(ui: &mut egui::Ui, text: &str, color: Color32) {
+    let font = egui::TextStyle::Small.resolve(ui.style());
+    let galley = ui.painter().layout_no_wrap(text.to_string(), font, color);
+    let size = egui::vec2(badge_width(galley.size().x), 19.0);
+    let (rect, _) = ui.allocate_exact_size(size, egui::Sense::hover());
+    let painter = ui.painter();
+    painter.rect_filled(rect, 9.5, color.linear_multiply(0.15));
+    painter.circle_filled(egui::pos2(rect.left() + 10.0, rect.center().y), 3.0, color);
+    let pos = egui::pos2(rect.left() + 20.0, rect.center().y - galley.size().y / 2.0);
+    painter.galley(pos, galley, color);
+}
+
+/// A tab with an accent underline when active.
+pub fn tab(ui: &mut egui::Ui, active: bool, label: &str) -> egui::Response {
+    let pal = p(ui);
+    let font = egui::TextStyle::Button.resolve(ui.style());
+    let color = if active { pal.text } else { pal.muted };
+    let galley = ui.painter().layout_no_wrap(label.to_string(), font, color);
+    let size = egui::vec2(galley.size().x + 20.0, 30.0);
+    let (rect, resp) = ui.allocate_exact_size(size, egui::Sense::click());
+    let color = if active || resp.hovered() {
+        pal.text
+    } else {
+        pal.muted
+    };
+    let pos = egui::pos2(
+        rect.center().x - galley.size().x / 2.0,
+        rect.center().y - galley.size().y / 2.0,
+    );
+    ui.painter().galley(pos, galley, color);
+    if active {
+        let bar = egui::Rect::from_min_max(
+            egui::pos2(rect.left() + 6.0, rect.bottom() - 2.0),
+            egui::pos2(rect.right() - 6.0, rect.bottom()),
+        );
+        ui.painter().rect_filled(bar, 1.0, pal.accent);
+    }
+    resp
 }

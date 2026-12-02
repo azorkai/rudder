@@ -14,6 +14,8 @@ rudder reads your existing kubeconfig, watches your cluster live and lets you br
 | --- | --- |
 | ![YAML diff](docs/screens/yaml-diff.png) | ![Shell](docs/screens/shell.png) |
 
+![Cluster overview, light theme](docs/screens/overview-light.png)
+
 The screenshots are rendered headless from a realistic fake cluster that ships with rudder (`rudder --demo`), so you can try every screen without a cluster.
 
 ## Features

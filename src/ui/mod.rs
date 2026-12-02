@@ -3,6 +3,7 @@
 mod detail;
 mod dialogs;
 mod forwards;
+mod icons;
 mod logs;
 mod overview;
 mod sidebar;
@@ -82,28 +83,34 @@ fn top_bar(app: &mut App, ui: &mut egui::Ui) {
         .frame(
             egui::Frame::new()
                 .fill(pal.panel)
-                .inner_margin(egui::Margin::symmetric(12, 7)),
+                .inner_margin(egui::Margin::symmetric(14, 8)),
         )
         .show(ui, |ui| {
             ui.horizontal(|ui| {
-                ui.label(
-                    RichText::new("rudder")
-                        .size(18.0)
-                        .strong()
-                        .color(pal.accent),
-                );
-                ui.add_space(10.0);
+                ui.spacing_mut().item_spacing.x = 8.0;
+                let tex = logo_texture(ui.ctx());
+                ui.add(egui::Image::new(&tex).fit_to_exact_size(egui::vec2(24.0, 24.0)));
+                ui.label(RichText::new("rudder").size(17.0).strong());
+                ui.add_space(12.0);
                 context_picker(app, ui);
                 namespace_picker(app, ui);
-                ui.add_space(6.0);
+                ui.add_space(4.0);
                 filter_box(app, ui);
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    let icon = if app.dark() { "Light" } else { "Dark" };
-                    if ui.button(icon).on_hover_text("Switch theme").clicked() {
+                    ui.spacing_mut().item_spacing.x = 4.0;
+                    let (icon, tip) = if app.dark() {
+                        (icons::Icon::Sun, "Switch to the light theme")
+                    } else {
+                        (icons::Icon::Moon, "Switch to the dark theme")
+                    };
+                    if widgets::icon_button(ui, icon, tip).clicked() {
                         app.toggle_theme();
                     }
+                    let palette =
+                        egui::Button::new(RichText::new("Ctrl+K").small().color(pal.muted))
+                            .min_size(egui::vec2(0.0, 26.0));
                     if ui
-                        .button("Ctrl+K")
+                        .add(palette)
                         .on_hover_text("Command palette: jump to any resource kind")
                         .clicked()
                     {
@@ -112,7 +119,9 @@ fn top_bar(app: &mut App, ui: &mut egui::Ui) {
                             selected: 0,
                         });
                     }
-                    if ui.button("?").on_hover_text("Keyboard shortcuts").clicked() {
+                    let help = egui::Button::new(RichText::new("?").color(pal.muted))
+                        .min_size(egui::vec2(26.0, 26.0));
+                    if ui.add(help).on_hover_text("Keyboard shortcuts").clicked() {
                         app.modal = Some(Modal::Help);
                     }
                 });
@@ -120,12 +129,30 @@ fn top_bar(app: &mut App, ui: &mut egui::Ui) {
         });
 }
 
+/// The rudder mark as a texture, created once per context.
+fn logo_texture(ctx: &egui::Context) -> egui::TextureHandle {
+    let id = egui::Id::unique("rudder_logo_texture");
+    if let Some(t) = ctx.data(|d| d.get_temp::<egui::TextureHandle>(id)) {
+        return t;
+    }
+    let img = egui::ColorImage::from_rgba_unmultiplied([96, 96], &crate::icon::rgba(96));
+    let tex = ctx.load_texture("rudder_logo", img, egui::TextureOptions::LINEAR);
+    ctx.data_mut(|d| d.insert_temp(id, tex.clone()));
+    tex
+}
+
+/// A small muted caption in front of a picker.
+fn caption(ui: &mut egui::Ui, text: &str) {
+    ui.label(RichText::new(text).small().color(p(ui).muted));
+}
+
 fn context_picker(app: &mut App, ui: &mut egui::Ui) {
     let current = app.context.clone().unwrap_or_else(|| "no context".into());
     let mut pick = None;
+    caption(ui, "Context");
     egui::ComboBox::from_id_salt("ctx_picker")
-        .selected_text(RichText::new(format!("ctx: {current}")).strong())
-        .width(200.0)
+        .selected_text(RichText::new(current).strong())
+        .width(170.0)
         .show_ui(ui, |ui| {
             ui.add(
                 egui::TextEdit::singleline(&mut app.ctx_filter)
@@ -158,15 +185,16 @@ fn context_picker(app: &mut App, ui: &mut egui::Ui) {
 
 fn namespace_picker(app: &mut App, ui: &mut egui::Ui) {
     let text = match &app.namespace {
-        Some(n) => format!("ns: {n}"),
-        None => "ns: all".to_string(),
+        Some(n) => n.clone(),
+        None => "All namespaces".to_string(),
     };
     let names = app.namespace_names();
     let mut pick: Option<Option<String>> = None;
     ui.add_enabled_ui(app.conn == Conn::Connected, |ui| {
+        caption(ui, "Namespace");
         egui::ComboBox::from_id_salt("ns_picker")
             .selected_text(RichText::new(text).strong())
-            .width(170.0)
+            .width(150.0)
             .show_ui(ui, |ui| {
                 ui.add(
                     egui::TextEdit::singleline(&mut app.ns_filter)
@@ -202,18 +230,34 @@ fn namespace_picker(app: &mut App, ui: &mut egui::Ui) {
 pub const FILTER_ID: &str = "rudder_filter";
 
 fn filter_box(app: &mut App, ui: &mut egui::Ui) {
+    let pal = p(ui);
     let id = egui::Id::unique(FILTER_ID);
     let resp = ui.add(
         egui::TextEdit::singleline(&mut app.filter)
             .id(id)
-            .hint_text("Filter   (press / to focus, !term excludes, key=value matches labels)")
-            .desired_width(430.0),
+            .hint_text("Filter   /   !exclude   key=value")
+            .margin(egui::Margin {
+                left: 30,
+                right: 8,
+                top: 5,
+                bottom: 5,
+            })
+            .desired_width(340.0),
+    );
+    icons::paint(
+        ui.painter(),
+        egui::pos2(resp.rect.left() + 15.0, resp.rect.center().y),
+        14.0,
+        icons::Icon::Search,
+        pal.muted,
     );
     if app.focus_filter {
         resp.request_focus();
         app.focus_filter = false;
     }
-    if !app.filter.is_empty() && ui.small_button("x").on_hover_text("Clear filter").clicked() {
+    if !app.filter.is_empty()
+        && widgets::icon_button(ui, icons::Icon::Close, "Clear filter").clicked()
+    {
         app.filter.clear();
     }
 }

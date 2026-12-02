@@ -3,6 +3,7 @@
 use egui::{Align, Layout, RichText};
 use serde_json::Value;
 
+use super::icons::Icon;
 use super::theme::{Pal, p, tone_color};
 use super::widgets::{self, card, chip, copy_button, facts, heading, mono, tone_chip};
 use crate::app::{App, DetailTab};
@@ -15,12 +16,12 @@ pub fn panel(app: &mut App, ui: &mut egui::Ui) {
     let pal = p(ui);
     egui::Panel::right("detail")
         .resizable(true)
-        .default_size(640.0)
+        .default_size(500.0)
         .size_range(380.0..=1100.0)
         .frame(
             egui::Frame::new()
                 .fill(pal.panel)
-                .inner_margin(egui::Margin::symmetric(12, 10)),
+                .inner_margin(egui::Margin::symmetric(16, 12)),
         )
         .show(ui, |ui| {
             let Some(sel) = app.selected.clone() else {
@@ -41,8 +42,8 @@ pub fn panel(app: &mut App, ui: &mut egui::Ui) {
                 return;
             };
             header(app, ui, &sel.kind, &row, &pal);
-            tabs(app, ui, &sel.kind);
-            ui.separator();
+            tabs(app, ui, &sel.kind, &pal);
+            ui.add_space(2.0);
             match app.detail.tab {
                 DetailTab::Summary => {
                     egui::ScrollArea::vertical()
@@ -63,14 +64,23 @@ pub fn panel(app: &mut App, ui: &mut egui::Ui) {
 
 fn header(app: &mut App, ui: &mut egui::Ui, kind: &KindRef, row: &crate::store::Row, pal: &Pal) {
     ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 8.0;
         chip(ui, &kind.kind, pal.accent);
-        ui.add(
-            egui::Label::new(RichText::new(&row.name).size(16.0).strong())
-                .truncate()
-                .selectable(true),
+        // Leave room for the close button on the right.
+        let w = (ui.available_width() - 36.0).max(40.0);
+        ui.allocate_ui_with_layout(
+            egui::vec2(w, 24.0),
+            Layout::left_to_right(Align::Center),
+            |ui| {
+                ui.add(
+                    egui::Label::new(RichText::new(&row.name).size(17.0).strong())
+                        .truncate()
+                        .selectable(true),
+                );
+            },
         );
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            if ui.button("x").on_hover_text("Close (Esc)").clicked() {
+            if widgets::icon_button(ui, Icon::Close, "Close (Esc)").clicked() {
                 app.deselect();
             }
         });
@@ -82,7 +92,7 @@ fn header(app: &mut App, ui: &mut egui::Ui, kind: &KindRef, row: &crate::store::
                 .color(pal.muted),
         );
     }
-    ui.add_space(4.0);
+    ui.add_space(6.0);
     ui.horizontal_wrapped(|ui| {
         let plural = kind.plural.as_str();
         let core = !kind.custom;
@@ -117,20 +127,22 @@ fn header(app: &mut App, ui: &mut egui::Ui, kind: &KindRef, row: &crate::store::
         if core && matches!(plural, "pods" | "services") && ui.button("Port forward").clicked() {
             app.ask_forward();
         }
-        let del = egui::Button::new(RichText::new("Delete").color(pal.bad));
+        let del = egui::Button::new(RichText::new("Delete").color(pal.bad))
+            .stroke(egui::Stroke::new(1.0, pal.bad.linear_multiply(0.5)));
         if ui.add(del).clicked() {
             app.ask_delete();
         }
     });
-    ui.add_space(4.0);
+    ui.add_space(6.0);
 }
 
-fn tabs(app: &mut App, ui: &mut egui::Ui, kind: &KindRef) {
+fn tabs(app: &mut App, ui: &mut egui::Ui, kind: &KindRef, pal: &Pal) {
     let is_pod = !kind.custom && kind.plural == "pods";
-    ui.horizontal(|ui| {
-        let mut set = None;
+    let mut set = None;
+    let row = ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 0.0;
         let mut tab = |ui: &mut egui::Ui, t: DetailTab, label: &str| {
-            if ui.selectable_label(app.detail.tab == t, label).clicked() {
+            if widgets::tab(ui, app.detail.tab == t, label).clicked() {
                 set = Some(t);
             }
         };
@@ -141,13 +153,22 @@ fn tabs(app: &mut App, ui: &mut egui::Ui, kind: &KindRef) {
             tab(ui, DetailTab::Logs, "Logs");
             tab(ui, DetailTab::Shell, "Shell");
         }
-        if let Some(t) = set {
-            app.detail.tab = t;
-            if t == DetailTab::Logs && app.detail.logs.is_none() {
-                app.open_logs(None, false, false);
-            }
-        }
     });
+    // Hairline under the whole tab row; the active tab's accent bar sits on top of it.
+    let y = row.response.rect.bottom() - 0.5;
+    let x = row.response.rect.x_range();
+    let full = ui.available_rect_before_wrap().x_range();
+    ui.painter().hline(
+        x.min..=full.max.max(x.max),
+        y,
+        egui::Stroke::new(1.0, pal.line),
+    );
+    if let Some(t) = set {
+        app.detail.tab = t;
+        if t == DetailTab::Logs && app.detail.logs.is_none() {
+            app.open_logs(None, false, false);
+        }
+    }
 }
 
 // ---------------------------------------------------------------- summary
