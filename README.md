@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/art/banner.png" width="800" alt="rudder, a fast native Kubernetes desktop GUI in Rust: the cluster overview with nodes, failing pods and warnings">
+</p>
+
 # rudder
 
 A fast, lightweight native Kubernetes desktop GUI written in Rust: an Electron-free Lens alternative (and Freelens alternative) that starts quickly, stays small in memory and ships as a single binary for Windows, macOS and Linux.
